@@ -70,6 +70,7 @@ namespace ANN
 
 		EActivation Activation;
 		double (*activation)(double);
+		// Derivative evaluated at the activated output, not the input sum.
 		double (*derivative)(double);
 
 		SLayer()
@@ -110,6 +111,7 @@ namespace ANN
 	protected:
 		SNetwork* m_network;
 		EActivation m_activation;
+		EActivation m_outputActivation;
 
 	public:
 
@@ -121,6 +123,8 @@ namespace ANN
 
 	public:
 		CANN(const int* dim, int numLayer, EActivation activation = EActivation::Sigmoid);
+		// Separate hidden/output activations; the three-argument form uses one for both.
+		CANN(const int* dim, int numLayer, EActivation activation, EActivation outputActivation);
 
 		void init(const int* dim, int numLayer);
 
@@ -139,6 +143,7 @@ namespace ANN
 			return m_network;
 		}
 
+		// The stream stores dimensions and parameters; recreate with the same activations.
 		void serialize(CMemoryStream* io);
 
 		bool deserialize(CMemoryStream* io);

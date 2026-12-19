@@ -44,8 +44,9 @@ void train(ANN::CANN* ann, const char* file, double targetValue)
 	{
 		double* input = getANNInput(&img);
 		double output[] = { targetValue };
-		ann->train(input, output, 1);
-		delete input;
+		// ReLU is unbounded, so start with a smaller SGD step.
+		ann->train(input, output, 1, 0.01);
+		delete[] input;
 	}
 }
 
@@ -58,19 +59,20 @@ int main()
 
 	printf("Init ANN\n");
 
-	ANN::EActivation activation = ANN::EActivation::Sigmoid;
+	ANN::EActivation activation = ANN::EActivation::Relu;
+	ANN::EActivation outputActivation = ANN::EActivation::Sigmoid;
 
 	// init 3 layers
-	ANN::CANN ann(dim, 3, activation);
+	ANN::CANN ann(dim, 3, activation, outputActivation);
 
-	ann.LearnExpected = [activation](double* trainData, int trainId, double* expectedOutput, int numOutput)
+	ann.LearnExpected = [outputActivation](double* trainData, int trainId, double* expectedOutput, int numOutput)
 	{
-		float minValue = activation == ANN::EActivation::Tanh ? -1.0 : 0.0;
+		float minValue = outputActivation == ANN::EActivation::Tanh ? -1.0 : 0.0;
 		float maxValue = 1.0;
 
 		// ex: 3 => [0 0 0 1 0 0 0 0 0 0]
 		int valueExpected = (int)trainData[trainId];
-		for (int i = 0; i < 10; i++)
+		for (int i = 0; i < numOutput; i++)
 		{
 			expectedOutput[i] = (i == valueExpected) ? maxValue : minValue;
 		}
@@ -81,7 +83,7 @@ int main()
 		// ex: [0 0 0 1 0 0 0 0 0 0] => return 3
 		double ret = 0;
 		double max = output[0];
-		for (int i = 0; i < 10; i++)
+		for (int i = 0; i < numOutput; i++)
 		{
 			if (max < output[i])
 			{
@@ -132,7 +134,7 @@ int main()
 			if (trainPercent != percent)
 			{
 				trainPercent = percent;
-				printf("%d%% - step (%d/%d)\n", trainPercent, learnTime, totalLearnTime);
+				printf("%ld%% - step (%d/%d)\n", trainPercent, learnTime, totalLearnTime);
 			}
 
 			// parallel learning from 0 - 9
@@ -140,7 +142,7 @@ int main()
 			{
 				int fileId = 0;
 
-				if (lessionLearned[i] < lession[i].size())
+				if (lessionLearned[i] < (int)lession[i].size())
 					fileId = lessionLearned[i]++;
 				else
 					fileId = ANN::getRandom() % lession[i].size();
@@ -181,12 +183,12 @@ int main()
 				{
 					printf("    + %d -> %d%%\n", i, (int)(output[i] * 100));
 				}
-				delete output;
+				delete[] output;
 
 				wrongCount++;
 			}
 
-			delete input;
+			delete[] input;
 		}
 	}
 

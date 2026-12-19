@@ -49,8 +49,7 @@ namespace ANN
 
 	double derivativeTanh(double x)
 	{
-		double t = std::tanh(x);
-		return 1.0 - t * t;
+		return 1.0 - x * x;
 	}
 
 	double activationRelu(double x)
@@ -64,8 +63,14 @@ namespace ANN
 	}
 
 	CANN::CANN(const int* dim, int numLayer, EActivation a) :
+		CANN(dim, numLayer, a, a)
+	{
+	}
+
+	CANN::CANN(const int* dim, int numLayer, EActivation a, EActivation outputActivation) :
 		m_network(NULL),
-		m_activation(a)
+		m_activation(a),
+		m_outputActivation(outputActivation)
 	{
 		init(dim, numLayer);
 	}
@@ -88,7 +93,7 @@ namespace ANN
 		{
 			SLayer& layer = m_network->Layers[i];
 
-			switch (m_activation)
+			switch (i == numLayer - 1 ? m_outputActivation : m_activation)
 			{
 			case EActivation::Sigmoid:
 				layer.Activation = EActivation::Sigmoid;
@@ -141,14 +146,15 @@ namespace ANN
 					for (int j = 0; j < numNeural; j++)
 					{
 						double r = 0.0;
-						if (previousLayer.Activation == EActivation::Relu)
+						if (layer.Activation == EActivation::Relu)
 						{
-							double n = (double)layer.NumNeurals + (double)previousLayer.NumNeurals;
-							r = (0.1 + getRandom01()) * sqrt(2.0 / n);
+							// He uniform: zero mean, variance 2 / fan_in.
+							r = (getRandom01() * 2.0 - 1.0) * sqrt(6.0 / previousLayer.NumNeurals);
 						}
 						else
 						{
-							r = getRandom01() * 2.0 - 1.0;
+							// Xavier uniform for sigmoid and tanh destinations.
+							r = (getRandom01() * 2.0 - 1.0) * sqrt(6.0 / (previousLayer.NumNeurals + layer.NumNeurals));
 						}
 						previousLayer.Neurals[k].Weights[j] = r;
 					}
@@ -180,10 +186,7 @@ namespace ANN
 					sum = sum + previousLayer.Neurals[k].Weights[j] * previousLayer.Neurals[k].Output;
 				}
 
-				if (layer.Activation != EActivation::Relu)
-				{
-					sum = sum + layer.Neurals[j].Biases;
-				}
+				sum = sum + layer.Neurals[j].Biases;
 
 				layer.Neurals[j].Output = layer.activation(sum);
 			}
@@ -219,7 +222,7 @@ namespace ANN
 			delete[]expectedOutput;
 
 			// hidden layers delta computation
-			for (int i = m_network->NumLayers - 2; i >= 0; i--)
+			for (int i = m_network->NumLayers - 2; i >= 1; i--)
 			{
 				SLayer& layer = m_network->Layers[i];
 				SLayer& nextLayer = m_network->Layers[i + 1];
@@ -251,10 +254,7 @@ namespace ANN
 						layer.Neurals[k].Weights[j] -= learningRate * layer.Neurals[k].Output * nextLayer.Neurals[j].Delta;
 					}
 
-					if (layer.Activation != EActivation::Relu)
-					{
-						nextLayer.Neurals[j].Biases -= learningRate * nextLayer.Neurals[j].Delta;
-					}
+					nextLayer.Neurals[j].Biases -= learningRate * nextLayer.Neurals[j].Delta;
 				}
 			}
 
@@ -326,7 +326,6 @@ namespace ANN
 		if (numLayer != m_network->NumLayers)
 			return false;
 
-		int* dim = new int[numLayer];
 		for (int i = 0; i < numLayer; i++)
 		{
 			if (m_network->Layers[i].NumNeurals != io->readInt())

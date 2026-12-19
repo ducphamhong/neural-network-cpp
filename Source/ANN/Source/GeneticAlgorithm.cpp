@@ -32,12 +32,18 @@ https://github.com/skylicht-lab/skylicht-engine
 namespace ANN
 {
 	CGeneticAlgorithm::CGeneticAlgorithm(EActivation activation, int topUnit) :
-		m_topUnit(topUnit),
-		m_maxUnit(0),
+		CGeneticAlgorithm(activation, activation, topUnit)
+	{
+	}
+
+	CGeneticAlgorithm::CGeneticAlgorithm(EActivation activation, EActivation outputActivation, int topUnit) :
 		m_id(0),
+		m_maxUnit(0),
+		m_topUnit(topUnit),
+		m_activation(activation),
+		m_outputActivation(outputActivation),
 		m_mutateRate(0.2),
-		m_maxPertubation(4.0),
-		m_activation(activation)
+		m_maxPertubation(4.0)
 	{
 
 	}
@@ -67,7 +73,7 @@ namespace ANN
 		for (int i = 0; i < m_maxUnit; i++)
 		{
 			SUnit* unit = new SUnit();
-			unit->ANN = new CANN(m_networkDim.data(), numLayer, m_activation);
+			unit->ANN = new CANN(m_networkDim.data(), numLayer, m_activation, m_outputActivation);
 			unit->ID = ++m_id;
 			m_units.push_back(unit);
 		}
@@ -84,7 +90,7 @@ namespace ANN
 		for (int i = 0; i < numUnit; i++)
 		{
 			SUnit* unit = new SUnit();
-			unit->ANN = new CANN(dim, numLayer, m_activation);
+			unit->ANN = new CANN(dim, numLayer, m_activation, m_outputActivation);
 			unit->ID = ++m_id;
 			m_units.push_back(unit);
 		}
@@ -203,8 +209,8 @@ namespace ANN
 		SUnit* unit2 = new SUnit();
 
 		int numLayer = (int)m_networkDim.size();
-		unit1->ANN = new CANN(m_networkDim.data(), numLayer, m_activation);
-		unit2->ANN = new CANN(m_networkDim.data(), numLayer, m_activation);
+		unit1->ANN = new CANN(m_networkDim.data(), numLayer, m_activation, m_outputActivation);
+		unit2->ANN = new CANN(m_networkDim.data(), numLayer, m_activation, m_outputActivation);
 
 		SNetwork* network1 = unit1->ANN->getNetwork();
 		SNetwork* network2 = unit2->ANN->getNetwork();
@@ -257,7 +263,7 @@ namespace ANN
 		SUnit* unit = new SUnit();
 
 		int numLayer = (int)m_networkDim.size();
-		unit->ANN = new CANN(m_networkDim.data(), numLayer, m_activation);
+		unit->ANN = new CANN(m_networkDim.data(), numLayer, m_activation, m_outputActivation);
 
 		SNetwork* network = unit->ANN->getNetwork();
 		SNetwork* networkParent = parent->ANN->getNetwork();
@@ -377,7 +383,7 @@ namespace ANN
 			unsigned char* data = new unsigned char[size];
 			io->readData(data, size);
 			CMemoryStream m(data, size);
-			unit->ANN = new CANN(m_networkDim.data(), (int)m_networkDim.size(), m_activation);
+			unit->ANN = new CANN(m_networkDim.data(), (int)m_networkDim.size(), m_activation, m_outputActivation);
 			unit->ANN->deserialize(&m);
 			delete[]data;
 

@@ -58,12 +58,14 @@ namespace ANN
 		int m_maxUnit;
 		int m_topUnit;
 		EActivation m_activation;
+		EActivation m_outputActivation;
 
 		double m_mutateRate;
 		double m_maxPertubation;
 
 	public:
 		CGeneticAlgorithm(EActivation activation = EActivation::Sigmoid, int topUnit = 4);
+		CGeneticAlgorithm(EActivation activation, EActivation outputActivation, int topUnit = 4);
 
 		virtual ~CGeneticAlgorithm();
 

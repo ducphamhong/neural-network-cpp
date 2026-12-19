@@ -110,9 +110,9 @@ int main()
 		for (int i = 0, n = (int)units.size(); i < n; i++)
 		{
 			units[i]->ANN->LearnExpected = [](double* trainData, int trainId, double* expectedOutput, int numOutput)
-			{
-				expectedOutput[0] = trainData[trainId];
-			};
+				{
+					expectedOutput[0] = trainData[trainId];
+				};
 		}
 	}
 	else
@@ -326,7 +326,7 @@ int main()
 				g.pipe.update();
 				g.land.update();
 				g.pause();
-		}
+			}
 			else
 			{
 				g.resume();
@@ -362,14 +362,14 @@ int main()
 						{
 							g.shiba[i].init(isDark);
 							g.shiba[i].setAIUnit(aiGenetic.get()[i]);
-					}
+						}
 #else
 						g.shiba[0].init(isDark);
 #endif
-				}
+					}
 					g.userInput.Type = Game::input::NONE;
+				}
 			}
-	}
 
 #ifdef AI_LEARNING_INPUT
 			int liveCount = 0;
@@ -436,14 +436,14 @@ int main()
 						// kill all after 600 frames (10s)
 						// we no need spent time to wait old generation
 					}
-					}
 				}
+			}
 #else
 			g.shiba[0].render();
 #endif
 
 			g.display();
-			}
+		}
 
 		// Limit FPS
 		frameTime = SDL_GetTicks() - frameStart;
@@ -453,6 +453,6 @@ int main()
 			if (d > 0 && d < 1000)
 				SDL_Delay(frameDelay - frameTime);
 		}
-}
+	}
 	return 0;
 }
